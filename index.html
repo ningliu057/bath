@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>🛁</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@400;500&display=swap');
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#EEF8FC;
+  --card:#FFFFFF;
+  --text:#162830;
+  --sub:#3A6878;
+  --muted:#80AEC0;
+  --border:#C8E4EE;
+  --blue:#2BA0C8;
+  --blue-bg:#E4F4FA;
+  --blue-dark:#1A7EA0;
+  --sky:#5BC8E8;
+  --sky-bg:#EAF7FC;
+  --mint:#3DBD8A;
+  --mint-bg:#E6F7F0;
+  --red:#C04A4A;
+  --red-bg:#FAEAEA;
+  --radius:18px;
+  --radius-sm:12px;
+}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans TC','Inter',sans-serif;min-height:100vh;max-width:430px;margin:0 auto;padding-bottom:40px}
+
+.header{padding:22px 20px 0;display:flex;justify-content:space-between;align-items:center}
+.app-icon{font-size:30px}
+.month-nav{display:flex;align-items:center;justify-content:space-between;padding:12px 20px 0}
+.month-label{font-size:17px;font-weight:600;letter-spacing:-.2px}
+.nav-btn{width:32px;height:32px;border-radius:9px;border:1.5px solid var(--border);background:var(--card);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.nav-btn svg{width:15px;height:15px;stroke:var(--sub);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+.legend{display:flex;gap:14px;padding:10px 20px 0;align-items:center;flex-wrap:wrap}
+.leg{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--sub);font-weight:500}
+.leg-dot{width:8px;height:8px;border-radius:50%}
+
+.cal-wrap{margin:12px 16px 0;background:var(--card);border-radius:var(--radius);border:1px solid var(--border);overflow:hidden;box-shadow:0 2px 12px rgba(43,160,200,.07)}
+.cal-weekdays{display:grid;grid-template-columns:repeat(7,1fr);padding:10px 6px 2px}
+.cal-wd{text-align:center;font-size:10px;font-weight:600;color:var(--muted);letter-spacing:.5px;padding:3px 0}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);padding:2px 6px 8px;gap:2px}
+
+.cal-day{
+  aspect-ratio:.75;border-radius:10px;
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+  cursor:pointer;position:relative;transition:all .12s;
+  padding:5px 2px 3px;border:1.5px solid transparent;
+}
+.cal-day:active{transform:scale(.88)}
+.cal-day.empty{cursor:default}
+.cal-day.future{opacity:.4}
+.cal-day .num{font-size:12px;font-weight:500;line-height:1;color:var(--text)}
+.cal-day.today .num{color:var(--blue);font-weight:700}
+.cal-day.today{border-color:var(--blue);background:var(--blue-bg)}
+.cal-day.missed{background:var(--red-bg)}
+.cal-day.missed .num{color:var(--red)}
+
+.emojis{display:flex;flex-direction:column;align-items:center;gap:1px;margin-top:3px}
+.e-icon{font-size:15px;line-height:1.25;display:block;text-align:center;transition:all .15s}
+.e-icon.dim{filter:grayscale(1);opacity:.1}
+.e-icon.planned{opacity:.6}
+.e-icon.done{opacity:1}
+
+/* STATS */
+.today-card{margin:12px 16px 0;background:var(--card);border-radius:var(--radius);border:1px solid var(--border);overflow:hidden;box-shadow:0 2px 12px rgba(43,160,200,.07)}
+.today-hd{padding:12px 16px 8px;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.5px;text-transform:uppercase;border-bottom:1px solid var(--border)}
+.today-row{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border)}
+.today-row:last-child{border-bottom:none}
+.today-emoji{font-size:26px;flex-shrink:0}
+.today-info{flex:1}
+.today-name{font-size:14px;font-weight:500}
+.today-status{font-size:12px;margin-top:2px;font-weight:500}
+.today-status.done{color:var(--mint)}
+.today-status.planned{color:var(--blue)}
+.today-status.none{color:var(--muted)}
+.today-btns{display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+
+/* SHEET */
+.sheet-overlay{position:fixed;inset:0;background:rgba(10,28,36,.2);z-index:50;display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .2s;backdrop-filter:blur(4px)}
+.sheet-overlay.show{opacity:1;pointer-events:all}
+.sheet{background:var(--card);border-radius:24px 24px 0 0;padding:0 0 max(28px,env(safe-area-inset-bottom));width:100%;transform:translateY(100%);transition:transform .25s ease}
+.sheet-overlay.show .sheet{transform:translateY(0)}
+.sheet-handle{width:36px;height:4px;border-radius:2px;background:var(--border);margin:12px auto 0}
+.sheet-hd{padding:14px 20px 0;display:flex;justify-content:space-between;align-items:center}
+.sheet-date{font-size:17px;font-weight:600}
+.sheet-close{width:28px;height:28px;border-radius:8px;background:var(--bg);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.sheet-close svg{width:14px;height:14px;stroke:var(--muted);fill:none;stroke-width:2;stroke-linecap:round}
+.sheet-body{padding:14px 20px 0}
+
+.sheet-auto-note{font-size:12px;color:var(--muted);background:var(--bg);border-radius:10px;padding:10px 12px;margin-bottom:2px;line-height:1.6}
+
+.habit-row{display:flex;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid var(--border)}
+.habit-row:last-child{border-bottom:none}
+.habit-big-icon{font-size:28px;flex-shrink:0}
+.habit-info{flex:1}
+.habit-name-text{font-size:15px;font-weight:500}
+.habit-status{font-size:12px;margin-top:3px;font-weight:500}
+.habit-status.done{color:var(--mint)}
+.habit-status.planned{color:var(--blue)}
+.habit-status.missed{color:var(--red)}
+.habit-status.none{color:var(--muted)}
+.btn-group{display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.action-btn{font-size:12px;padding:5px 13px;border-radius:20px;border:1.5px solid;cursor:pointer;font-weight:500;white-space:nowrap;transition:all .12s}
+.action-btn:active{opacity:.7}
+.btn-plan-on{border-color:var(--blue);color:var(--blue);background:var(--blue-bg)}
+.btn-plan-off{border-color:var(--border);color:var(--muted);background:var(--bg)}
+.btn-check-on{border-color:var(--mint);color:var(--mint);background:var(--mint-bg)}
+.btn-check-off{border-color:var(--border);color:var(--muted);background:var(--bg)}
+
+/* replan cascade note */
+.cascade-note{font-size:11px;color:var(--blue);margin-top:2px;font-weight:500}
+
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(10px);background:rgba(22,40,48,.9);color:#fff;padding:10px 22px;border-radius:20px;font-size:13px;font-weight:500;opacity:0;transition:all .22s;pointer-events:none;z-index:999;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div></div>
+  <div class="app-icon">🛁</div>
+  <div></div>
+</div>
+
+<div class="month-nav">
+  <button class="nav-btn" onclick="changeMonth(-1)"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+  <div class="month-label" id="month-label"></div>
+  <button class="nav-btn" onclick="changeMonth(1)"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></button>
+</div>
+
+<div class="legend">
+  <div class="leg"><span>🧖🏻‍♀️</span> 洗頭</div>
+  <div class="leg"><span>🧺</span> 洗衣</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--mint)"></div> 完成</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--blue)"></div> 計畫中</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--red)"></div> 未完成</div>
+</div>
+
+<div class="cal-wrap">
+  <div class="cal-weekdays">
+    <div class="cal-wd">一</div><div class="cal-wd">二</div><div class="cal-wd">三</div>
+    <div class="cal-wd">四</div><div class="cal-wd">五</div>
+    <div class="cal-wd" style="color:var(--blue)">六</div>
+    <div class="cal-wd" style="color:var(--blue)">日</div>
+  </div>
+  <div class="cal-grid" id="cal-grid"></div>
+</div>
+
+<div class="today-card">
+  <div class="today-hd" id="today-hd">今日項目</div>
+  <div id="today-rows"></div>
+</div>
+
+<!-- SHEET -->
+<div class="sheet-overlay" id="sheet-overlay" onclick="closeSheet(event)">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-hd">
+      <div class="sheet-date" id="sheet-date"></div>
+      <button class="sheet-close" onclick="closeSheetDirect()"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="sheet-body" id="sheet-body"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+// ── Constants ──
+const HABITS = [{id:'hair',name:'洗頭',emoji:'🧖🏻‍♀️'},{id:'laundry',name:'洗衣服',emoji:'🧺'}];
+const DOW = ['日','一','二','三','四','五','六'];
+
+// ── State ──
+// overrides: {ds: 'hair'|'laundry'|'both'|'none'} — manual overrides to auto schedule
+// checks: {hair:[ds,...], laundry:[ds,...]}
+let state = {overrides:{}, checks:{}};
+let curY, curM;
+
+// ── Persistence ──
+function load(){try{const s=localStorage.getItem('bathtub_v1');if(s)state=JSON.parse(s);}catch(e){}}
+function save(){try{localStorage.setItem('bathtub_v1',JSON.stringify(state));}catch(e){}}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2000);}
+
+// ── Date helpers ──
+function ds(y,m,d){return`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;}
+function todayStr(){return new Date().toISOString().split('T')[0];}
+function isPast(s){return s<todayStr();}
+function isToday(s){return s===todayStr();}
+function isFuture(s){return s>todayStr();}
+
+// ── Auto schedule ──
+// Rule: starting 2025-07-02 (day after today 7/1 which was laundry)
+// Alternate: even date → laundry, odd date → hair
+// But manual overrides take priority, and cascade after override
+//
+// We compute the schedule as a sequence from the anchor:
+// anchor: 2025-07-01 = laundry day (index 0 = laundry, index 1 = hair, ...)
+// For any date, compute days from anchor → even=laundry, odd=hair
+// Unless there's an override, in which case override applies and cascade shifts.
+
+const ANCHOR = '2025-07-01'; // laundry day (even index)
+const ANCHOR_TYPE = 'laundry'; // what anchor day is
+
+function daysBetween(a, b){
+  return Math.round((new Date(b)-new Date(a))/(1000*60*60*24));
+}
+
+// Build effective schedule for a date considering overrides
+// We propagate overrides: each override can flip the phase for subsequent days
+function getScheduledType(dateStr){
+  // Find all overrides up to and including this date, sorted
+  const overrideDates = Object.keys(state.overrides).filter(d=>d<=dateStr).sort();
+
+  // Start from anchor
+  let anchorDate = ANCHOR;
+  let anchorType = ANCHOR_TYPE; // 'hair' or 'laundry'
+
+  // Apply each override as new anchor
+  for(const od of overrideDates){
+    const ov = state.overrides[od];
+    if(ov === 'hair' || ov === 'laundry'){
+      anchorDate = od;
+      anchorType = ov;
+    }
+    // 'both' and 'none' don't change the phase — they're exceptions
+  }
+
+  // Handle both/none overrides on the exact date
+  if(state.overrides[dateStr] === 'both') return 'both';
+  if(state.overrides[dateStr] === 'none') return 'none';
+  if(state.overrides[dateStr] === 'hair') return 'hair';
+  if(state.overrides[dateStr] === 'laundry') return 'laundry';
+
+  // Compute from last non-both/non-none anchor
+  const diff = daysBetween(anchorDate, dateStr);
+  if(diff === 0) return anchorType;
+  const flip = diff % 2 === 0;
+  if(flip) return anchorType;
+  return anchorType === 'hair' ? 'laundry' : 'hair';
+}
+
+function isPlanned(hid, dateStr){
+  const t = getScheduledType(dateStr);
+  if(t === 'both') return true;
+  if(t === 'none') return false;
+  return t === hid;
+}
+
+function checked(hid, s){return state.checks[hid]&&state.checks[hid].includes(s);}
+
+// ── Today card ──
+function renderToday(){
+  const s = todayStr();
+  const dow = new Date(s).getDay();
+  const dowLabel = ['日','一','二','三','四','五','六'][dow];
+  const d = new Date(s).getDate();
+  document.getElementById('today-hd').textContent = `今天 ${curM}/${d}（${dowLabel}）`;
+  const html = HABITS.map(h=>{
+    const pl=isPlanned(h.id,s), ch=checked(h.id,s);
+    let statusText,statusCls;
+    if(ch){statusText='✓ 已完成';statusCls='done';}
+    else if(pl){statusText='計畫中';statusCls='planned';}
+    else{statusText='今天不做';statusCls='none';}
+    const checkBtn = pl
+      ? `<button class="action-btn ${ch?'btn-check-on':'btn-check-off'}" onclick="quickCheck('${h.id}','${s}')">${ch?'✓ 打卡了':'打卡完成'}</button>`
+      : '';
+    const changeBtn = `<button class="action-btn btn-plan-off" style="font-size:11px" onclick="openDay('${s}',${d})">更改</button>`;
+    return`<div class="today-row">
+      <div class="today-emoji">${h.emoji}</div>
+      <div class="today-info">
+        <div class="today-name">${h.name}</div>
+        <div class="today-status ${statusCls}">${statusText}</div>
+      </div>
+      <div class="today-btns">${checkBtn}${changeBtn}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('today-rows').innerHTML = html;
+}
+
+function quickCheck(hid,s){
+  if(!state.checks[hid])state.checks[hid]=[];
+  const idx=state.checks[hid].indexOf(s);
+  if(idx>=0)state.checks[hid].splice(idx,1);
+  else state.checks[hid].push(s);
+  save();render();
+  toast(state.checks[hid].includes(s)?'打卡成功 🫧':'已取消打卡');
+}
+
+// ── Render calendar ──
+function changeMonth(dir){
+  curM+=dir;
+  if(curM>12){curM=1;curY++;}
+  if(curM<1){curM=12;curY--;}
+  render();
+}
+
+function render(){
+  document.getElementById('month-label').textContent=`${curY} 年 ${curM} 月`;
+  const first=new Date(curY,curM-1,1).getDay();
+  const offset=first===0?6:first-1;
+  const days=new Date(curY,curM,0).getDate();
+  let html='';
+  for(let i=0;i<offset;i++) html+='<div class="cal-day empty"></div>';
+
+  let hDone=0,hPlan=0,lDone=0,lPlan=0;
+
+  for(let d=1;d<=days;d++){
+    const s=ds(curY,curM,d);
+    const hp=isPlanned('hair',s), lp=isPlanned('laundry',s);
+    const hd=checked('hair',s), ld=checked('laundry',s);
+    const past=isPast(s), future=isFuture(s), today=isToday(s);
+    const missed=past&&((hp&&!hd)||(lp&&!ld));
+
+    if(hp) hPlan++; if(hd) hDone++;
+    if(lp) lPlan++; if(ld) lDone++;
+
+    let cls='cal-day';
+    if(today) cls+=' today';
+    if(future) cls+=' future';
+    if(missed) cls+=' missed';
+
+    const hState = hd?'done':(hp?'planned':'dim');
+    const lState = ld?'done':(lp?'planned':'dim');
+
+    html+=`<div class="${cls}" onclick="openDay('${s}',${d})">
+      <span class="num">${d}</span>
+      <div class="emojis">
+        <span class="e-icon ${hState}">🧖🏻‍♀️</span>
+        <span class="e-icon ${lState}">🧺</span>
+      </div>
+    </div>`;
+  }
+  document.getElementById('cal-grid').innerHTML=html;
+
+  renderToday();
+}
+
+// ── Sheet ──
+let openDs = null;
+function openDay(s,d){
+  openDs=s;
+  const dow=new Date(s).getDay();
+  document.getElementById('sheet-date').textContent=`${curM}/${d}（${DOW[dow]}）`;
+  renderSheet(s);
+  document.getElementById('sheet-overlay').classList.add('show');
+}
+
+function renderSheet(s){
+  const past=isPast(s), future=isFuture(s), today=isToday(s);
+  const ov = state.overrides[s];
+  const autoType = getScheduledType(s);
+
+  let autoLabel = '';
+  if(!ov){
+    autoLabel = autoType==='hair'?'自動排：洗頭天':autoType==='laundry'?'自動排：洗衣天':autoType==='both'?'自動排：兩個都做':'自動排：休息天';
+  } else {
+    autoLabel = '已手動調整（後續日期跟著更新）';
+  }
+
+  let html = `<div class="sheet-auto-note">🤖 ${autoLabel}</div>`;
+
+  // quick switch buttons
+  html += `<div style="display:flex;gap:6px;margin:10px 0 2px;flex-wrap:wrap">
+    <button class="action-btn ${autoType==='hair'&&!ov||ov==='hair'?'btn-plan-on':'btn-plan-off'}" onclick="setOverride('${s}','hair')">🧖🏻‍♀️ 改成洗頭</button>
+    <button class="action-btn ${autoType==='laundry'&&!ov||ov==='laundry'?'btn-plan-on':'btn-plan-off'}" onclick="setOverride('${s}','laundry')">🧺 改成洗衣</button>
+    <button class="action-btn ${ov==='both'?'btn-plan-on':'btn-plan-off'}" onclick="setOverride('${s}','both')">兩個都做</button>
+    <button class="action-btn ${ov==='none'?'btn-plan-on':'btn-plan-off'}" onclick="setOverride('${s}','none')">今天跳過</button>
+    ${ov?`<button class="action-btn btn-plan-off" onclick="clearOverride('${s}')">↩ 恢復自動</button>`:''}
+  </div>`;
+
+  html += HABITS.map(h=>{
+    const pl=isPlanned(h.id,s), ch=checked(h.id,s);
+    const missed=past&&pl&&!ch;
+    let statusText,statusCls;
+    if(ch){statusText='✓ 已完成';statusCls='done';}
+    else if(missed){statusText='✗ 未完成';statusCls='missed';}
+    else if(pl){statusText='計畫中';statusCls='planned';}
+    else{statusText='今天不做';statusCls='none';}
+
+    const checkBtn = pl&&!future
+      ? `<button class="action-btn ${ch?'btn-check-on':'btn-check-off'}" onclick="toggleCheck('${h.id}','${s}')">${ch?'✓ 打卡了':'打卡完成'}</button>`
+      : '';
+
+    return`<div class="habit-row">
+      <div class="habit-big-icon">${h.emoji}</div>
+      <div class="habit-info">
+        <div class="habit-name-text">${h.name}</div>
+        <div class="habit-status ${statusCls}">${statusText}</div>
+      </div>
+      <div class="btn-group">${checkBtn}</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('sheet-body').innerHTML=html;
+}
+
+function setOverride(s, type){
+  state.overrides[s]=type;
+  save();render();renderSheet(s);
+  const labels={hair:'改成洗頭天 🧖🏻‍♀️',laundry:'改成洗衣天 🧺',both:'兩個都做 💪',none:'今天跳過 😴'};
+  toast(labels[type]+'，後續自動更新');
+}
+
+function clearOverride(s){
+  delete state.overrides[s];
+  save();render();renderSheet(s);
+  toast('已恢復自動排程 🤖');
+}
+
+function toggleCheck(hid,s){
+  if(!state.checks[hid])state.checks[hid]=[];
+  const idx=state.checks[hid].indexOf(s);
+  if(idx>=0)state.checks[hid].splice(idx,1);
+  else state.checks[hid].push(s);
+  save();render();renderSheet(s);
+  toast(state.checks[hid].includes(s)?'打卡成功 🫧':'已取消打卡');
+}
+
+function closeSheet(e){if(e.target===document.getElementById('sheet-overlay'))closeSheetDirect();}
+function closeSheetDirect(){document.getElementById('sheet-overlay').classList.remove('show');}
+
+load();
+const now=new Date();
+curY=now.getFullYear();curM=now.getMonth()+1;
+render();
+</script>
+</body>
+</html>
